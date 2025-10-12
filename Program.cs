@@ -9,7 +9,10 @@ using System.Reflection;
 
 
 string destinationFolder = @"D:\.Backups\fucking photos";
-LogLevel logLevel = LogLevel.Verbose;
+string folderOne = @"D:\.Backups\fucking photos\.temp photos iphone 12 (dont delete cuz fucked up)";
+string folderTwo = @"D:\.Backups\fucking photos\.temp iphone 12 photos - Copy";
+
+LogLevel logLevel = LogLevel.Info;
 
 
 
@@ -31,8 +34,8 @@ manager.Disconnect();
 
 
 
-var comparer = new FolderComparer(logger);
-comparer.CompareFolders(@"C:\Users\User\Downloads\test folder one", @"C:\Users\User\Downloads\test folder two");
+var comparer = new FolderComparer(logger, destinationFolder, folderOne, folderTwo);
+comparer.CompareFolders();
 
 
 

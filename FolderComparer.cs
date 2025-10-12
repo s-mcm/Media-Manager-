@@ -1,36 +1,55 @@
-﻿using MediaManager.Logging;
+﻿using K4os.Hash.xxHash;
+using MediaManager.Logging;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 
+
 namespace MediaManager
 {
-    internal class FolderComparer(ILogger logger)
+    internal class FolderComparer(ILogger logger, string destFolder, string folderOne, string folderTwo)
     {
         private readonly ILogger log = logger ?? throw new ArgumentNullException(nameof(logger));
-        private string resultsRoot = @"C:\Users\User\Downloads";
+        private string _sourceFolderA = folderOne;
+        private string _sourceFolderB = folderTwo;
+        private string _destinationFolder = destFolder;
+        private string _labelA = "A";
+        private string _labelB = "B";
+        private string _labelResults = "Results";
 
-        // compute file SHA256 hash
+
+
+        // compute file SHA256 - ~0.5 GB/s.
         // Collision risk is negligible. Only a concern if two different files in the same folder produce the same hash (i.e. duplicate file with different name).
-        private string ComputeHash(string filePath)
+        private string ComputeHashSHA256(string filePath)
         {
-            using SHA256 sha = SHA256.Create();
             using FileStream stream = File.OpenRead(filePath);
+            using SHA256 sha = SHA256.Create();
             return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
         }
 
-        // start folder comparison
-        public void CompareFolders(string folder1, string folder2)
+        // compute file XXH64 - ~19.4 GB/s.
+        private string ComputeHashXXH64(string filePath)
         {
-            if (!Directory.Exists(folder1) || !Directory.Exists(folder2))
+            byte[] data = File.ReadAllBytes(filePath); // Loads entire file into memory - problematic for large files
+
+            return XXH64.DigestOf(data).ToString("x16");
+        }
+
+        // start folder comparison
+        public void CompareFolders()
+        {
+            if (!Directory.Exists(_sourceFolderA) || !Directory.Exists(_sourceFolderB))
             {
                 throw new DirectoryNotFoundException("One of the folders does not exist.");
             }
 
-            CompareFoldersRecursive(folder1, folder2, folder1, folder2);
+            CompareFoldersRecursive(_sourceFolderA, _sourceFolderB, _sourceFolderA, _sourceFolderB);
         }
 
         // folder comparison recursive
@@ -44,8 +63,8 @@ namespace MediaManager
 
 
             // Compare both directions and separately to detect uniques in both directions
-            CompareFileSets(folder1Hashes, folder2Hashes, root1, "A", "MediaManager_Unique_A", "MediaManager_results", true);
-            CompareFileSets(folder2Hashes, folder1Hashes, root2, "B", "MediaManager_Unique_B", null, false);
+            CompareFileSets(folder1Hashes, folder2Hashes, root1, _labelA, $"MediaManager_Unique_{_labelA}", $"MediaManager_{_labelResults}", true);
+            CompareFileSets(folder2Hashes, folder1Hashes, root2, _labelB, $"MediaManager_Unique_{_labelB}", null, false);
 
 
             // Recurse into subfolders as before
@@ -65,20 +84,20 @@ namespace MediaManager
                 {
                     // Folder only in B → copy to Unique_B
                     string relativePath = Path.GetRelativePath(root2, sub2);
-                    string destPath = Path.Combine(resultsRoot, "MediaManager_Unique_B", relativePath);
+                    string destPath = Path.Combine(_destinationFolder, $"MediaManager_Unique_{_labelB}", relativePath);
                     Directory.CreateDirectory(destPath);
                     CopyDirectory(sub2, destPath);
-                    log.Log($"Folder missing in Folder1: {sub2}. Copied to Unique_B.", LogLevel.Info);
+                    log.Log($"Folder missing in Folder1: {sub2}. Copied to Unique_{_labelB}.", LogLevel.Info);
                     continue;
                 }
                 if (!Directory.Exists(sub2))
                 {
                     // Folder only in A → copy to Unique_A
                     string relativePath = Path.GetRelativePath(root1, sub1);
-                    string destPath = Path.Combine(resultsRoot, "MediaManager_Unique_A", relativePath);
+                    string destPath = Path.Combine(_destinationFolder, $"MediaManager_Unique_{_labelA}", relativePath);
                     Directory.CreateDirectory(destPath);
                     CopyDirectory(sub1, destPath);
-                    log.Log($"Folder missing in Folder2: {sub1}. Copied to Unique_A.", LogLevel.Info);
+                    log.Log($"Folder missing in Folder2: {sub1}. Copied to Unique_{_labelA}.", LogLevel.Info);
                     continue;
                 }
 
@@ -94,7 +113,27 @@ namespace MediaManager
         private Dictionary<string, string> BuildFileHashes(string folder)
         {
             string[] files = Directory.GetFiles(folder);
-            return files.ToDictionary(f => ComputeHash(f), f => f);
+            Dictionary<string, string> map = new Dictionary<string, string>();
+
+
+            // loop through each file, compute hash and save with file path
+            // if duplicate hash appears, log and discard
+            foreach (string f in files)
+            {
+                string hash = ComputeHashXXH64(f);
+
+                if (!map.ContainsKey(hash))
+                {
+                    map[hash] = f; // keep first occurrence only
+                }
+                else
+                {
+                    // optional: log duplicate and skip
+                    log.Log($"Duplicate in the same folder detected: \"{f}\" discarded. Keeping the first file: \"{map[hash]}\"", LogLevel.Error);
+                }
+            }
+
+            return map;
         }
 
         private void CompareFileSets(
@@ -113,12 +152,12 @@ namespace MediaManager
                 if (!targetHashes.TryGetValue(kvp.Key, out string? matchingPath))
                 {
                     log.Log($"Unique in {label}: {relativePath}", LogLevel.Info);
-                    CopyWithStructure(kvp.Value, Path.Combine(resultsRoot, uniqueFolder), relativePath);
+                    CopyWithStructure(kvp.Value, Path.Combine(_destinationFolder, uniqueFolder), relativePath);
                 }
                 else if (checkDuplicates && duplicateFolder != null)
                 {
                     log.Log($"Duplicate found: {relativePath}", LogLevel.Verbose);
-                    CopyWithStructure(kvp.Value, Path.Combine(resultsRoot, duplicateFolder), relativePath);
+                    CopyWithStructure(kvp.Value, Path.Combine(_destinationFolder, duplicateFolder), relativePath);
                 }
             }
         }
