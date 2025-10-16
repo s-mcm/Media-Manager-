@@ -1,4 +1,5 @@
-﻿using System;
+﻿using MediaManager.Logging;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -8,11 +9,20 @@ namespace MediaManager
 {
     internal class PhotoRenamer
     {
+        private readonly ILogger log; 
         private readonly string folderPath;
 
-        public PhotoRenamer(string folderPath)
+        public PhotoRenamer(string folderPath, ILogger logger)
         {
             this.folderPath = folderPath;
+            this.log = logger ?? throw new ArgumentNullException(nameof(logger));
+        }
+
+        public void Run()
+        {
+            RenameFiles();
+
+            Console.WriteLine("✅ All files renamed!"); //*/
         }
 
         public void RenameFiles()

@@ -12,16 +12,30 @@ using System.Threading.Tasks;
 
 namespace MediaManager
 {
-    internal class FolderComparer(ILogger logger, string destFolder, string folderOne, string folderTwo)
+    internal class FolderComparer(ILogger logger)
     {
         private readonly ILogger log = logger ?? throw new ArgumentNullException(nameof(logger));
-        private string _sourceFolderA = folderOne;
-        private string _sourceFolderB = folderTwo;
-        private string _destinationFolder = destFolder;
+        private string _sourceFolderA = "";
+        private string _sourceFolderB = "";
+        private string _destinationFolder = "";
         private string _labelA = "A";
         private string _labelB = "B";
         private string _labelResults = "Results";
 
+
+        public void Run()
+        {
+            string destinationFolder = @"C:\Users\User\Downloads";
+            string folderOne = @"C:\Users\User\Downloads\test folder one";
+            string folderTwo = @"C:\Users\User\Downloads\test folder two";
+
+            _destinationFolder = destinationFolder;
+            _sourceFolderA = folderOne;
+            _sourceFolderB = folderTwo;
+
+
+            CompareFolders();
+        }
 
 
         // compute file SHA256 - ~0.5 GB/s.

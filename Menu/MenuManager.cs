@@ -33,7 +33,7 @@ namespace MediaManager.Menu
 
         public void Run()
         {
-            PrintWithDelay("It's your first day in a new town - you need to get a job! . . . .  \n\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r\r"); // start up message
+            PrintWithDelay("The art of storage is the science of peace. . . . .  \n\r\r\r\r\r\r\r\r\r\r\r"); // start up message
 
             while (_running)
             {

@@ -15,6 +15,17 @@ namespace MediaManager
         private readonly ILogger log = logger ?? throw new ArgumentNullException(nameof(logger));
         private MediaDevice? device;
 
+        public void Run()
+        {
+            string destinationFolder = @"C:\Users\User\Downloads\csv_files";
+
+            SetDestinationFolder(destinationFolder);
+
+            ProcessAllFolderRecursive();
+
+            Disconnect();
+        }
+
 
         private bool Connect(string deviceNameContains = "iPhone")
         {

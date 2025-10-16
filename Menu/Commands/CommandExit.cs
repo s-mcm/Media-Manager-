@@ -15,6 +15,7 @@ namespace MediaManager.Menu.Commands
         public void Execute()
         {
             Console.WriteLine("Exiting...");
+            Environment.Exit(0);
         }
     }
 }
