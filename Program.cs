@@ -21,17 +21,9 @@ MenuManager menu = new MenuManager(logger,
                 new CommandDownloadFromIPhone(logger),
                 new CommandCompareDuplicateFolder(logger),
                 new CommandRenamePhotos(logger),
+                new CommandTimestampAssigner(logger),
                 new CommandExit(),
             });
 
 menu.Run();
 
-
-
-
-
-
-/*
-PhotoRenamer renamer = new PhotoRenamer(folderPath);
-renamer.RenameFiles();
-Console.WriteLine("✅ All files renamed!"); //*/

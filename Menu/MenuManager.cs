@@ -29,6 +29,8 @@ namespace MediaManager.Menu
 
                 _commands[command.Key] = command;
             }
+
+            _commands.GetValueOrDefault("4").Execute();
         }
 
         public void Run()
